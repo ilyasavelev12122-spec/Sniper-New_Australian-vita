@@ -2,10 +2,10 @@
 #include <string.h>
 #include <stdio.h>
 
-static const char *speaker[] = { "Капитан Коэр", "Рядовой Чейс" };
+static const char *speaker[] = { "Captain Coer", "Private Chase" };
 static const char *lines[] = {
-  "Боец, ты находишься на нашем военном полигоне в \"Токио-2\".",
-  "Готов к прохождению!"
+  "Soldier, you are at our military training ground in \"Tokyo-2\".",
+  "Ready to proceed!"
 };
 
 void cutscene_init(CutsceneState *cs, vita2d_font *font) {
@@ -24,7 +24,8 @@ void cutscene_render(CutsceneState *cs) {
   vita2d_start_drawing();
   vita2d_clear_screen();
   vita2d_draw_rectangle(0, 0, 960, 544, RGBA8(8, 10, 14, 255));
-  // верхняя/нижняя полосы кинематика
+  
+  // Кинематографичные полосы
   vita2d_draw_rectangle(0, 0, 960, 60, RGBA8(0,0,0,255));
   vita2d_draw_rectangle(0, 484, 960, 60, RGBA8(0,0,0,255));
 
@@ -39,7 +40,7 @@ void cutscene_render(CutsceneState *cs) {
   buf[visible] = '\0';
   vita2d_font_draw_text(cs->font, 80, 440, RGBA8(255,255,255,255), 20, buf);
 
-  vita2d_font_draw_text(cs->font, 780, 510, RGBA8(180,180,180,255), 18, "[ ] Подтвердить");
+  vita2d_font_draw_text(cs->font, 780, 510, RGBA8(180,180,180,255), 18, "[Square] Confirm");
   vita2d_end_drawing();
   vita2d_swap_buffers();
 }
