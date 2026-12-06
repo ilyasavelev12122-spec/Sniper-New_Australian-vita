@@ -16,7 +16,7 @@ include("${VITASDK_DIR}/share/vita.cmake")
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2 -Wall")
 
-# 4. Явно указываем, где искать заголовочные файлы (vita2d.h, psp2/ctrl.h)
+# 4. Явно указываем, где искать заголовочные файлы
 include_directories("${VITASDK_DIR}/arm-vita-eabi/include")
 link_directories("${VITASDK_DIR}/arm-vita-eabi/lib")
 
@@ -39,10 +39,8 @@ target_link_libraries(sniper_new_australia
   m
 )
 
-# 7. Создание файлов
+# 7. Создание файлов (без VERSION и NAME, чтобы не ломалось)
 vita_create_self(sniper_new_australia.elf sniper_new_australia)
 vita_create_vpk(sniper_new_australia.vpk
   ${CMAKE_CURRENT_BINARY_DIR}/sniper_new_australia.elf
-  VERSION 01.00
-  NAME "Sniper: New Australia"
 )
