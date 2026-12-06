@@ -3,14 +3,14 @@
 #include "cutscene.h"
 #include "sniper.h"
 
-vita2d_font *g_font = NULL;
+vita2d_pgf *g_font = NULL; // Изменено на pgf
 
 typedef enum { MODE_CUTSCENE, MODE_SNIPER } GameMode;
 
 int main() {
   vita2d_init();
   
-  // ИСПОЛЬЗУЕМ ВСТРОЕННЫЙ ШРИФТ VITA (только латиница)
+  // ИСПОЛЬЗУЕМ ВСТРОЕННЫЙ ШРИФТ VITA (тип pgf)
   g_font = vita2d_load_default_pgf();
 
   Input input; input_init(&input);
@@ -33,7 +33,7 @@ int main() {
     }
   }
 
-  vita2d_free_font(g_font);
+  vita2d_free_pgf(g_font); // Изменено на free_pgf
   vita2d_fini();
   return 0;
 }
