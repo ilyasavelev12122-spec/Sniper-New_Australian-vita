@@ -9,7 +9,9 @@ typedef enum { MODE_CUTSCENE, MODE_SNIPER } GameMode;
 
 int main() {
   vita2d_init();
-  g_font = vita2d_load_font_file("app0:/assets/fonts/font.ttf");
+  
+  // ИСПОЛЬЗУЕМ ВСТРОЕННЫЙ ШРИФТ VITA (только латиница)
+  g_font = vita2d_load_default_pgf();
 
   Input input; input_init(&input);
   CutsceneState cs; cutscene_init(&cs, g_font);
