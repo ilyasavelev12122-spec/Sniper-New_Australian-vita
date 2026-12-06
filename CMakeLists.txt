@@ -4,8 +4,12 @@ project(sniper_new_australia C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2 -Wall")
 
-# Подключаем тулчейн VitaSDK, который определяет команды vita_create_self и vita_create_vpk
+# 1. Подключаем тулчейн VitaSDK
 include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
+
+# 2. Явно указываем пути к заголовкам и библиотекам (спасает от psp2/ctrl.h not found)
+include_directories("$ENV{VITASDK}/arm-vita-eabi/include")
+link_directories("$ENV{VITASDK}/arm-vita-eabi/lib")
 
 add_executable(sniper_new_australia
   src/main.c
@@ -16,6 +20,7 @@ add_executable(sniper_new_australia
   src/hud.c
 )
 
+# 3. Линкуем библиотеки
 target_link_libraries(sniper_new_australia
   vita2d
   SceDisplay_stub
