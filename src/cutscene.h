@@ -7,10 +7,10 @@ typedef struct {
   int line;
   float timer;
   int done;
-  vita2d_font *font;
+  vita2d_pgf *font; // Изменено на pgf
 } CutsceneState;
 
-void cutscene_init(CutsceneState *cs, vita2d_font *font);
+void cutscene_init(CutsceneState *cs, vita2d_pgf *font); // Изменено на pgf
 void cutscene_update(CutsceneState *cs, Input *in);
 void cutscene_render(CutsceneState *cs);
 #endif
