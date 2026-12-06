@@ -4,8 +4,8 @@ project(sniper_new_australia C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2 -Wall")
 
-# Убрали find_package(vita2d), так как в контейнере его нет как CMake-пакета.
-# Вместо этого линкуем библиотеку напрямую.
+# Подключаем тулчейн VitaSDK, который определяет команды vita_create_self и vita_create_vpk
+include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
 
 add_executable(sniper_new_australia
   src/main.c
@@ -16,7 +16,6 @@ add_executable(sniper_new_australia
   src/hud.c
 )
 
-# Линкуем vita2d и системные библиотеки напрямую
 target_link_libraries(sniper_new_australia
   vita2d
   SceDisplay_stub
