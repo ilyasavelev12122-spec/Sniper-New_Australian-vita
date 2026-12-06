@@ -1,18 +1,33 @@
 name: Build VPK
+
 on:
-  push: { branches: [ main ] }
+  push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: { image: vitasdk/vitasdk:latest }
+    
+    container:
+      image: vitasdk/vitasdk:latest
+      
+    env:
+      VITASDK: /usr/local/vitasdk
+      PATH: /usr/local/vitasdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+
       - name: Build
-        run: cmake --build build --parallel
+        run: |
+          cmake --build build --parallel
+
       - name: Upload VPK
         uses: actions/upload-artifact@v4
         with:
