@@ -14,5 +14,5 @@ void hud_draw(int ammo, int hit, int total, int done) {
 
   if (done)
     vita2d_font_draw_text(g_font, 330, 280, RGBA8(120,255,120,255), 28,
-                          "ТУТОРИАЛ ПРОЙДЕН");
+                          "TUTORIAL COMPLETE");
 }
