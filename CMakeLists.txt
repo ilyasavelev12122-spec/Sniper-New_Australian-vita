@@ -27,7 +27,7 @@ add_executable(sniper_new_australia
   src/hud.c
 )
 
-# 3. ИСПОЛЬЗУЕМ ScePgf_stub (как в рабочих проектах) и убираем SceSharedFb
+# 3. Линкуем основные библиотеки
 target_link_libraries(sniper_new_australia
   vita2d
   SceDisplay_stub
@@ -40,5 +40,12 @@ target_link_libraries(sniper_new_australia
   m
 )
 
-# 4. Создаем .elf
+# 4. ЖЕСТКО приказываем линковщику искать эти библиотеки в папке с SDK
+target_link_options(sniper_new_australia PRIVATE 
+  "-L${VITASDK_DIR}/arm-vita-eabi/lib"
+  "-lSceSharedFb_stub"
+  "-lSceAppMgr_stub"
+)
+
+# 5. Создаем .elf
 set_target_properties(sniper_new_australia PROPERTIES SUFFIX ".elf")
