@@ -43,7 +43,14 @@ jobs:
           
           echo '<?xml version="1.0" encoding="utf-8"?><livearea></livearea>' > build/sce_sys/livearea/contents/template.xml
           
-          cp game.gaf build/
+          # Копируем game.gaf, если он есть
+          if [ -f "game.gaf" ]; then cp game.gaf build/; fi
           
           cd build
           zip -r sniper_new_australia.vpk eboot.bin sce_sys game.gaf
+
+      - name: Upload VPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sniper-new-australia-vpk
+          path: build/*.vpk
