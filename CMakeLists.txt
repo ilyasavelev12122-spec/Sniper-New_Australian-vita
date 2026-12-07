@@ -27,17 +27,21 @@ add_executable(sniper_new_australia
   src/hud.c
 )
 
+# ВОТ ТУТ МЫ ДОБАВИЛИ НУЖНЫЕ БИБЛИОТЕКИ (строки 31-39)
 target_link_libraries(sniper_new_australia
   vita2d
   SceDisplay_stub
   SceCtrl_stub
   SceKernelThreadMgr_stub
+  SceGxm_stub
+  SceFont_stub
+  SceSysmodule_stub
+  SceCommonDialog_stub
   m
 )
 
 vita_create_self(sniper_new_australia.elf sniper_new_australia)
 
-# 3. ИСПРАВЛЕНИЕ: Правильный синтаксис для vita_create_vpk
 vita_create_vpk(sniper_new_australia.vpk
   ${CMAKE_CURRENT_BINARY_DIR}/sniper_new_australia.elf
   VERSION 01.00
