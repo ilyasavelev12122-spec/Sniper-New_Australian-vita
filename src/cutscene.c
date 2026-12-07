@@ -8,7 +8,7 @@ static const char *lines[] = {
   "Ready to proceed!"
 };
 
-void cutscene_init(CutsceneState *cs, vita2d_font *font) {
+void cutscene_init(CutsceneState *cs, vita2d_pgf *font) { // Изменено
   cs->line = 0; cs->timer = 0; cs->done = 0; cs->font = font;
 }
 
@@ -30,7 +30,8 @@ void cutscene_render(CutsceneState *cs) {
   vita2d_draw_rectangle(0, 484, 960, 60, RGBA8(0,0,0,255));
 
   int idx = cs->line;
-  vita2d_font_draw_text(cs->font, 80, 400, RGBA8(150,200,255,255), 22, speaker[idx]);
+  // Изменено на vita2d_pgf_draw_text
+  vita2d_pgf_draw_text(cs->font, 80, 400, RGBA8(150,200,255,255), 22, speaker[idx]);
 
   int visible = (int)(cs->timer * 45.0f);
   int len = (int)strlen(lines[idx]);
@@ -38,9 +39,11 @@ void cutscene_render(CutsceneState *cs) {
   char buf[256];
   strncpy(buf, lines[idx], visible);
   buf[visible] = '\0';
-  vita2d_font_draw_text(cs->font, 80, 440, RGBA8(255,255,255,255), 20, buf);
+  // Изменено на vita2d_pgf_draw_text
+  vita2d_pgf_draw_text(cs->font, 80, 440, RGBA8(255,255,255,255), 20, buf);
 
-  vita2d_font_draw_text(cs->font, 780, 510, RGBA8(180,180,180,255), 18, "[Square] Confirm");
+  // Изменено на vita2d_pgf_draw_text
+  vita2d_pgf_draw_text(cs->font, 780, 510, RGBA8(180,180,180,255), 18, "[Square] Confirm");
   vita2d_end_drawing();
   vita2d_swap_buffers();
 }
