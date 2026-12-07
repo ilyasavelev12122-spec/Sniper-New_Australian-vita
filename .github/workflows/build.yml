@@ -20,23 +20,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Создаем заглушку иконки, чтобы vita_create_vpk не ругался на ее отсутствие
-      - name: Setup sce_sys
-        run: |
-          mkdir -p sce_sys
-          # Создаем пустой (но валидный) param.sfo и иконку, если их нет
-          if [ ! -f sce_sys/icon0.png ]; then
-            # Генерируем простую черную картинку 128x128 через ImageMagick (если есть) или просто пропускаем
-            echo "Иконки нет, пропускаем"
-          fi
-
       - name: Configure CMake
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build
+      - name: Build ELF
+        run: cmake --build build --parallel
+
+      - name: Create VPK manually
         run: |
-          cmake --build build --parallel
+          # Конвертируем ELF в eboot.bin
+          vita-make-fself build/sniper_new_australia.elf build/eboot.bin
+          
+          # Создаем пустую папку sce_sys, если ее нет (vita-make-vpk требует param.sfo)
+          mkdir -p build/sce_sys
+          # Генерируем простейший param.sfo
+          vita-make-vpk -r build -s build/sce_sys build/sniper_new_australia.vpk build/eboot.bin
 
       - name: Upload VPK
         uses: actions/upload-artifact@v4
