@@ -27,7 +27,7 @@ add_executable(sniper_new_australia
   src/hud.c
 )
 
-# Добавили только необходимые библиотеки
+# 3. Указываем библиотеки. Если stub не найдется, линковщик возьмет обычную .a
 target_link_libraries(sniper_new_australia
   vita2d
   SceDisplay_stub
@@ -36,8 +36,10 @@ target_link_libraries(sniper_new_australia
   SceGxm_stub
   SceSysmodule_stub
   SceCommonDialog_stub
+  SceSharedFb_stub    # Добавили
+  SceFont_stub        # Вернули
   m
 )
 
-# Вместо макроса CMake создаем .elf стандартным способом (он появится в папке build)
+# Вместо макроса CMake создаем .elf стандартным способом
 set_target_properties(sniper_new_australia PROPERTIES SUFFIX ".elf")
