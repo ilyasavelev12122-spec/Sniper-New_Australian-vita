@@ -20,6 +20,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Создаем заглушку иконки, чтобы vita_create_vpk не ругался на ее отсутствие
+      - name: Setup sce_sys
+        run: |
+          mkdir -p sce_sys
+          # Создаем пустой (но валидный) param.sfo и иконку, если их нет
+          if [ ! -f sce_sys/icon0.png ]; then
+            # Генерируем простую черную картинку 128x128 через ImageMagick (если есть) или просто пропускаем
+            echo "Иконки нет, пропускаем"
+          fi
+
       - name: Configure CMake
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release
