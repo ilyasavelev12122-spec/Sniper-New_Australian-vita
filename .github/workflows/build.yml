@@ -26,34 +26,18 @@ jobs:
       - name: Build ELF
         run: cmake --build build --parallel
 
-      - name: Create VPK manually
+      - name: Create VPK
         run: |
           set -e
           
-          # 1. Конвертируем ELF в eboot.bin
+          # Конвертируем ELF в eboot.bin
           vita-make-fself build/sniper_new_australia.elf build/eboot.bin
           
-          # 2. Готовим папку sce_sys и обязательный param.sfo
+          # Готовим папку sce_sys (создаем, если нет)
           mkdir -p build/sce_sys
-          if [ -f "sce_sys/param.sfo" ]; then
-            cp sce_sys/param.sfo build/sce_sys/
-          else
-            # Если param.sfo нет, создаем пустую затычку (Vita может проглотить)
-            echo "Creating dummy param.sfo..."
-            touch build/sce_sys/param.sfo
-          fi
           
-          # 3. Умная упаковка: проверяем, какая утилита установлена
-          if command -v vita-make-vpk &> /dev/null; then
-            echo "Using vita-make-vpk..."
-            vita-make-vpk -r build -s build/sce_sys build/sniper_new_australia.vpk build/eboot.bin
-          elif command -v vita-pack-vpk &> /dev/null; then
-            echo "Using vita-pack-vpk..."
-            vita-pack-vpk -s build/sce_sys -a build/eboot.bin build/sniper_new_australia.vpk
-          else
-            echo "Error: No VPK packer found!"
-            exit 1
-          fi
+          # Упаковываем через C-утилиту (не требует Python)
+          vita-pack-vpk -s build/sce_sys -a build/eboot.bin build/sniper_new_australia.vpk
 
       - name: Upload VPK
         uses: actions/upload-artifact@v4
