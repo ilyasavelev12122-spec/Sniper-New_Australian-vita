@@ -24,41 +24,26 @@ jobs:
       - name: Create VPK
         run: |
           set -e
-          # Конвертируем ELF в eboot.bin
           vita-make-fself build/sniper_new_australia.elf build/eboot.bin
           
-          # Готовим папку sce_sys
           mkdir -p build/sce_sys/livearea/contents
           
-          # Генерируем правильный param.sfo (через Python)
           python3 -c "
           import struct
           def sfo_str(k, v):
               return struct.pack('<H', len(k)+1) + k.encode()+b'\0' + struct.pack('<I', len(v)+1) + v.encode()+b'\0'
-          
           key_table = b''
-          keys = [
-              ('APP_VER', '01.00'), 
-              ('TITLE', 'Sniper: New Australia'), 
-              ('TITLE_ID', 'SNA000001'), 
-              ('CATEGORY', 'gd'),
-              ('CONTENT_ID', 'UP0000-SNA000001_00-0000000000000000')
-          ]
-          
+          keys = [('APP_VER', '01.00'), ('TITLE', 'Sniper: New Australia'), ('TITLE_ID', 'SNA000001'), ('CATEGORY', 'gd'), ('CONTENT_ID', 'UP0000-SNA000001_00-0000000000000000')]
           for k, v in keys:
               key_table += sfo_str(k, v)
-          
           header = struct.pack('<IIIII', 0x46535000, 0x00000101, len(key_table), 0, len(keys))
           with open('build/sce_sys/param.sfo', 'wb') as f:
               f.write(header + key_table)
           "
           
-          # Пустой шаблон LiveArea
           echo '<?xml version="1.0" encoding="utf-8"?><livearea></livearea>' > build/sce_sys/livearea/contents/template.xml
           
-          # Копируем .gaf и eboot.bin в корень сборки
-          cp game.gaf build/ || true
+          cp game.gaf build/
           
-          # Упаковываем ВСЁ в zip
           cd build
           zip -r sniper_new_australia.vpk eboot.bin sce_sys game.gaf
