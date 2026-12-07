@@ -1,69 +1,67 @@
-#include <vita2d.h>
-#include "input.h"
-#include "cutscene.h"
-#include "sniper.h"
+#include <psp2/kernel/processmgr.h>
+#include <psp2/display.h>
+#include <psp2/ctrl.h>
+#include <string.h>
 
-vita2d_pgf *g_font = NULL;
+// Разрешение экрана Vita
+#define SCREEN_W 960
+#define SCREEN_H 544
 
-typedef enum { MODE_CUTSCENE, MODE_SNIPER } GameMode;
+// Буферы для отрисовки (двойная буферизация)
+unsigned int framebuf[2][SCREEN_W * SCREEN_H];
+int current_buf = 0;
+
+void clear_screen(unsigned int color) {
+    for (int i = 0; i < SCREEN_W * SCREEN_H; i++) {
+        framebuf[current_buf][i] = color;
+    }
+}
 
 int main() {
-  // Инициализация графики
-  vita2d_init();
-  
-  // Пытаемся загрузить шрифт. Если не вышло — не крашимся.
-  g_font = vita2d_load_default_pgf();
-  if (g_font == NULL) {
-    // Если шрифта нет, мы не сможем рисовать текст, но игра запустится
-    // В реальной игре здесь можно сделать фоллбэк на рисование прямоугольников
-  }
+    // Инициализация контроллера
+    sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
+    
+    // Настройка дисплея
+    SceDisplayFrameBuf framebuf_info;
+    memset(&framebuf_info, 0, sizeof(framebuf_info));
+    framebuf_info.size = sizeof(SceDisplayFrameBuf);
+    framebuf_info.base = framebuf[current_buf];
+    framebuf_info.pitch = SCREEN_W;
+    framebuf_info.width = SCREEN_W;
+    framebuf_info.height = SCREEN_H;
+    framebuf_info.pixelformat = SCE_DISPLAY_PIXELFORMAT_A8B8G8R8;
 
-  Input input; input_init(&input);
-  
-  CutsceneState cs; 
-  cutscene_init(&cs, g_font);
-  
-  SniperState sniper; 
-  sniper_init(&sniper);
+    int running = 1;
+    SceCtrlData pad;
 
-  GameMode mode = MODE_CUTSCENE;
+    while (running) {
+        // Обработка ввода
+        sceCtrlPeekBufferPositive(0, &pad, 1);
+        if (pad.buttons & SCE_CTRL_START) {
+            running = 0;
+        }
 
-  while (1) {
-    input_update(&input);
-    if (input.quit) break;
+        // Рисуем: заливаем экран темно-синим (цвет ангара)
+        clear_screen(0xFF1A202C); // ARGB формат
+        
+        // Рисуем полоску для диалога (имитация субтитров)
+        for (int y = 400; y < 544; y++) {
+            for (int x = 0; x < SCREEN_W; x++) {
+                framebuf[current_buf][y * SCREEN_W + x] = 0xFF000000; // Черная полоса
+            }
+        }
 
-    if (mode == MODE_CUTSCENE) {
-      cutscene_update(&cs, &input);
-      
-      // Защита: рисуем только если шрифт загружен
-      if (g_font != NULL) {
-          cutscene_render(&cs);
-      } else {
-          // Если шрифта нет, просто чистим экран
-          vita2d_start_drawing();
-          vita2d_clear_screen();
-          vita2d_end_drawing();
-          vita2d_swap_buffers();
-      }
-      
-      if (cs.done) { input_reset(&input); mode = MODE_SNIPER; }
-    } else if (mode == MODE_SNIPER) {
-      sniper_update(&sniper, &input);
-      
-      if (g_font != NULL) {
-          sniper_render(&sniper);
-      } else {
-          vita2d_start_drawing();
-          vita2d_clear_screen();
-          vita2d_end_drawing();
-          vita2d_swap_buffers();
-      }
+        // Отправляем буфер на экран
+        framebuf_info.base = framebuf[current_buf];
+        sceDisplaySetFrameBuf(&framebuf_info, SCE_DISPLAY_SETBUF_NEXTFRAME);
+        
+        // Ждем вертикальную синхронизацию (60 FPS)
+        sceDisplayWaitVblankStart();
+        
+        // Меняем буфер
+        current_buf ^= 1;
     }
-  }
 
-  if (g_font != NULL) {
-    vita2d_free_pgf(g_font);
-  }
-  vita2d_fini();
-  return 0;
+    sceKernelExitProcess(0);
+    return 0;
 }
