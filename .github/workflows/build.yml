@@ -11,14 +11,21 @@ jobs:
     
     container:
       image: vitasdk/vitasdk:latest
-      
-    env:
-      VITASDK: /usr/local/vitasdk
-      PATH: /usr/local/vitasdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Setup Environment
+        run: |
+          echo "VITASDK=/usr/local/vitasdk" >> $GITHUB_ENV
+          echo "/usr/local/vitasdk/bin" >> $GITHUB_PATH
+          # Устанавливаем zip, если его нет (поддерживаем Debian и Alpine)
+          if command -v apt-get &> /dev/null; then
+            apt-get update && apt-get install -y zip
+          elif command -v apk &> /dev/null; then
+            apk add zip
+          fi
 
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
@@ -35,15 +42,11 @@ jobs:
           
           # Готовим папку sce_sys
           mkdir -p build/sce_sys
-          
-          # Создаем пустой param.sfo, чтобы Vita не ругалась (если нет)
           if [ ! -f "build/sce_sys/param.sfo" ]; then
-            echo "Creating empty param.sfo..."
             touch build/sce_sys/param.sfo
           fi
           
-          # ЧИТ-КОД: Упаковываем в vpk через обычный zip!
-          # VPK - это просто zip-архив с eboot.bin в корне и папкой sce_sys
+          # Упаковываем через zip
           cd build
           zip -r sniper_new_australia.vpk eboot.bin sce_sys
           cd ..
