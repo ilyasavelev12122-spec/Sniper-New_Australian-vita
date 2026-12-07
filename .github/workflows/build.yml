@@ -14,7 +14,6 @@ jobs:
       
     env:
       VITASDK: /usr/local/vitasdk
-      # Вот тут мы явно добавили пути к VitaSDK в начало PATH
       PATH: /usr/local/vitasdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
     steps:
@@ -29,18 +28,32 @@ jobs:
 
       - name: Create VPK manually
         run: |
-          # Проверяем, где находится утилита
-          which vita-make-fself
-          which vita-make-vpk
+          set -e
           
-          # Конвертируем ELF в eboot.bin
+          # 1. Конвертируем ELF в eboot.bin
           vita-make-fself build/sniper_new_australia.elf build/eboot.bin
           
-          # Создаем папку sce_sys и пустой param.sfo (если нужно)
+          # 2. Готовим папку sce_sys и обязательный param.sfo
           mkdir -p build/sce_sys
+          if [ -f "sce_sys/param.sfo" ]; then
+            cp sce_sys/param.sfo build/sce_sys/
+          else
+            # Если param.sfo нет, создаем пустую затычку (Vita может проглотить)
+            echo "Creating dummy param.sfo..."
+            touch build/sce_sys/param.sfo
+          fi
           
-          # Упаковываем VPK
-          vita-make-vpk -r build -s build/sce_sys build/sniper_new_australia.vpk build/eboot.bin
+          # 3. Умная упаковка: проверяем, какая утилита установлена
+          if command -v vita-make-vpk &> /dev/null; then
+            echo "Using vita-make-vpk..."
+            vita-make-vpk -r build -s build/sce_sys build/sniper_new_australia.vpk build/eboot.bin
+          elif command -v vita-pack-vpk &> /dev/null; then
+            echo "Using vita-pack-vpk..."
+            vita-pack-vpk -s build/sce_sys -a build/eboot.bin build/sniper_new_australia.vpk
+          else
+            echo "Error: No VPK packer found!"
+            exit 1
+          fi
 
       - name: Upload VPK
         uses: actions/upload-artifact@v4
