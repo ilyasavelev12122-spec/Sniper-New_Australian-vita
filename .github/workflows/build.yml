@@ -1,9 +1,5 @@
 name: Build VPK
-
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 
 jobs:
   build:
@@ -12,40 +8,29 @@ jobs:
       image: vitasdk/vitasdk:latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
+      
       - name: Setup Environment
         run: |
           echo "VITASDK=/usr/local/vitasdk" >> $GITHUB_ENV
           echo "/usr/local/vitasdk/bin" >> $GITHUB_PATH
-          if command -v apt-get &> /dev/null; then apt-get update && apt-get install -y zip; fi
+          if command -v apt-get &> /dev/null; then apt-get update && apt-get install -y zip python3; fi
 
-      - name: Configure CMake
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
-
-      - name: Build ELF
-        run: cmake --build build --parallel
+      - name: Configure and Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
 
       - name: Create VPK
         run: |
           set -e
-          
-          # 1. Генерируем eboot.bin
+          # Конвертируем ELF в eboot.bin
           vita-make-fself build/sniper_new_australia.elf build/eboot.bin
           
-          # 2. Готовим sce_sys
+          # Готовим папку sce_sys
           mkdir -p build/sce_sys/livearea/contents
           
-          # 3. Иконка: копируем из репо, иначе создаем черный квадрат через base64
-          if [ -f "sce_sys/icon0.png" ]; then
-            cp sce_sys/icon0.png build/sce_sys/
-          else
-            # Валидный черный PNG 128x128 (зашит в base64)
-            echo "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAAAXNSR0IArs4c6QAAAARnQU1BAACx..." | base64 -d > build/sce_sys/icon0.png || touch build/sce_sys/icon0.png
-          fi
-          
-          # 4. Создаем правильный param.sfo (через Python)
+          # Генерируем правильный param.sfo (через Python)
           python3 -c "
           import struct
           def sfo_str(k, v):
@@ -56,7 +41,8 @@ jobs:
               ('APP_VER', '01.00'), 
               ('TITLE', 'Sniper: New Australia'), 
               ('TITLE_ID', 'SNA000001'), 
-              ('CATEGORY', 'gd')
+              ('CATEGORY', 'gd'),
+              ('CONTENT_ID', 'UP0000-SNA000001_00-0000000000000000')
           ]
           
           for k, v in keys:
@@ -67,15 +53,12 @@ jobs:
               f.write(header + key_table)
           "
           
-          # 5. Livearea (шаблон, чтобы 3kVita не капризничал)
-          echo '<?xml version="1.0" encoding="utf-8"?><livearea><updater><present>always</present></updater></livearea>' > build/sce_sys/livearea/contents/template.xml
+          # Пустой шаблон LiveArea
+          echo '<?xml version="1.0" encoding="utf-8"?><livearea></livearea>' > build/sce_sys/livearea/contents/template.xml
           
-          # 6. Упаковываем через zip (формат VPK - это просто zip)
+          # Копируем .gaf и eboot.bin в корень сборки
+          cp game.gaf build/ || true
+          
+          # Упаковываем ВСЁ в zip
           cd build
-          zip -r sniper_new_australia.vpk eboot.bin sce_sys
-
-      - name: Upload VPK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sniper-new-australia-vpk
-          path: build/*.vpk
+          zip -r sniper_new_australia.vpk eboot.bin sce_sys game.gaf
