@@ -27,7 +27,7 @@ add_executable(sniper_new_australia
   src/hud.c
 )
 
-# 3. Указываем библиотеки. Если stub не найдется, линковщик возьмет обычную .a
+# 3. ВОТ ТУТ ИСПРАВЛЕНИЕ: убрали _stub у SceSharedFb и SceFont
 target_link_libraries(sniper_new_australia
   vita2d
   SceDisplay_stub
@@ -36,8 +36,8 @@ target_link_libraries(sniper_new_australia
   SceGxm_stub
   SceSysmodule_stub
   SceCommonDialog_stub
-  SceSharedFb_stub    # Добавили
-  SceFont_stub        # Вернули
+  SceSharedFb
+  SceFont
   m
 )
 
