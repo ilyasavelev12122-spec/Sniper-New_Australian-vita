@@ -8,7 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    
     container:
       image: vitasdk/vitasdk:latest
 
@@ -20,12 +19,7 @@ jobs:
         run: |
           echo "VITASDK=/usr/local/vitasdk" >> $GITHUB_ENV
           echo "/usr/local/vitasdk/bin" >> $GITHUB_PATH
-          # Устанавливаем zip, если его нет (поддерживаем Debian и Alpine)
-          if command -v apt-get &> /dev/null; then
-            apt-get update && apt-get install -y zip
-          elif command -v apk &> /dev/null; then
-            apk add zip
-          fi
+          if command -v apt-get &> /dev/null; then apt-get update && apt-get install -y zip python3; fi
 
       - name: Configure CMake
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
@@ -37,19 +31,53 @@ jobs:
         run: |
           set -e
           
-          # Конвертируем ELF в eboot.bin
+          # 1. Генерируем eboot.bin
           vita-make-fself build/sniper_new_australia.elf build/eboot.bin
           
-          # Готовим папку sce_sys
-          mkdir -p build/sce_sys
-          if [ ! -f "build/sce_sys/param.sfo" ]; then
-            touch build/sce_sys/param.sfo
+          # 2. Готовим sce_sys
+          mkdir -p build/sce_sys/livearea/contents
+          
+          # Копируем иконку (если есть)
+          if [ -f "sce_sys/icon0.png" ]; then
+            cp sce_sys/icon0.png build/sce_sys/
+          else
+            # Если нет, создаем пустую картинку-заглушку через Python
+            python3 -c "
+          from PIL import Image
+          img = Image.new('RGB', (128, 128), color = (0, 0, 0))
+          img.save('build/sce_sys/icon0.png')
+          " || echo "PIL not found, skipping icon"
           fi
           
-          # Упаковываем через zip
-          cd build
-          zip -r sniper_new_australia.vpk eboot.bin sce_sys
-          cd ..
+          # 3. Создаем правильный param.sfo (для игр)
+          python3 -c "
+          import struct
+          def sfo_str(k, v):
+              return struct.pack('<H', len(k)+1) + k.encode()+b'\0' + struct.pack('<I', len(v)+1) + v.encode()+b'\0'
+          
+          key_table = b''
+          data_table = b''
+          keys = [
+              ('APP_VER', '01.00'), 
+              ('TITLE', 'Sniper: New Australia'), 
+              ('TITLE_ID', 'SNA000001'), 
+              ('CATEGORY', 'gd'),
+              ('CONTENT_ID', 'UP0000-SNA000001_00-0000000000000000')
+          ]
+          
+          for k, v in keys:
+              key_table += sfo_str(k, v)
+          
+          header = struct.pack('<IIIII', 0x46535000, 0x00000101, len(key_table), 0, len(keys))
+          with open('build/sce_sys/param.sfo', 'wb') as f:
+              f.write(header + key_table)
+          "
+          
+          # 4. Создаем файл livearea (шаблон)
+          echo '<?xml version="1.0" encoding="utf-8"?><livearea><updater><present>always</present></updater></livearea>' > build/sce_sys/livearea/contents/template.xml
+          
+          # 5. Упаковываем через vita-pack-vpk
+          vita-pack-vpk -s build/sce_sys -a build/eboot.bin build/sniper_new_australia.vpk
 
       - name: Upload VPK
         uses: actions/upload-artifact@v4
